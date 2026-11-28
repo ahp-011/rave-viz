@@ -51,11 +51,27 @@ overlay.setVisible(store.get('debug', false));
 
 // ── scenes ────────────────────────────────────────────
 const scenes = SCENES.map(S => new S());
-const footage = scenes.find(s => s.name === 'footage');
-footage.onCut = () => { glitch = Math.max(glitch, .6); };
-menu.onFootage = async files => {
-  for (const file of files) await footage.addFile(file);
-  switchScene(scenes.indexOf(footage));
+
+// live spectrum for the shader scenes: 256 log-spaced bins, bars rise fast and fall slowly
+const SPEC_N = 256;
+const specBuf = new Uint8Array(SPEC_N), specVal = new Float32Array(SPEC_N);
+const specTex = new THREE.DataTexture(specBuf, SPEC_N, 1, THREE.RedFormat, THREE.UnsignedByteType);
+specTex.minFilter = specTex.magFilter = THREE.LinearFilter;
+specTex.needsUpdate = true;
+U.uSpec.value = specTex;
+function updateSpectrum(f, dt) {
+  const spec = analyzer.spectrum, hz = analyzer.binHz || 23.4;
+  for (let i = 0; i < SPEC_N; i++) {
+    let v = 0;
+    if (spec && f.active) {
+      const fq = 35 * Math.pow(16000 / 35, i / (SPEC_N - 1));
+      const b = Math.min(spec.length - 1, Math.round(fq / hz));
+      v = Math.min(1, Math.max(0, (20 * Math.log10(spec[b] + 1e-9) + 88) / 62)) * (.7 + i / SPEC_N * 1.1); // lift the highs so the whole range shows
+    }
+    specVal[i] = v > specVal[i] ? v : specVal[i] - dt * 1.6;
+    specBuf[i] = Math.max(0, Math.min(255, specVal[i] * 255));
+  }
+  specTex.needsUpdate = true;
 };
 let active = scenes[0];
 const palette = new PaletteMixer();
@@ -81,7 +97,8 @@ class Bag {
     return v;
   }
 }
-const LOOKS = ['clean', 'mirror', 'kaleido', 'strobe', 'pixel', 'rgb echo'];
+const LOOKS = ['clean', 'mirror', 'kaleido', 'rgb echo'];
+const LOOK_IDS = [0, 1, 2, 5]; // shader look ids
 const TRANSITIONS = ['tear', 'pixel dissolve', 'slit-scan', 'zoom punch', 'mirror fold'];
 const sceneBag = new Bag(SCENES.length), transBag = new Bag(TRANSITIONS.length), lookBag = new Bag(LOOKS.length);
 let trans = 0, look = 0, pendingLook = -1;
@@ -119,7 +136,7 @@ const randomOther = () => sceneBag.next(state.scene - 1);
 window.addEventListener('keydown', e => {
   if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
   const k = e.key;
-  if (k >= '1' && k <= '9' && +k <= scenes.length) switchScene(+k - 1);
+  if (k >= '0' && k <= '9') { const n = k === '0' ? 9 : +k - 1; if (n < scenes.length) switchScene(n); }
   else if (k === 'ArrowRight') switchScene((state.scene) % scenes.length);
   else if (k === 'ArrowLeft') switchScene((state.scene - 2 + scenes.length) % scenes.length);
   else if (k === 'a' || k === 'A') store.set('auto', state.auto = !state.auto);
@@ -217,6 +234,7 @@ function frame(nowMs) {
     hueShift: fx.hueShift * (1 + f.energy * 2),
   };
 
+  updateSpectrum(f, dt);
   const clubU = club.update(f, dt, t);
   if (!state.frozen) {
     active.update(f, dt, t, analyzer);
@@ -224,7 +242,7 @@ function frame(nowMs) {
       time: t, glitch, flash, kaleido: kaleidoMix, bass: f.bass,
       chroma: 0.0003 + 0.005 * f.beatPulse * f.beatPulse + 0.012 * glitch,
       segs: 6 + 2 * (Math.floor(U.uHue.value * 2) % 3),
-      trans, look, beat: f.beatPulse,
+      trans, look: LOOK_IDS[look], beat: f.beatPulse,
       club: clubU,
     });
   }

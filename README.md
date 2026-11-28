@@ -28,21 +28,24 @@ Other ways in (press **M** for the menu):
 
 - **It's locked to the beat.** Kicks are detected on the audio thread with ~6 ms precision, and a beat clock locks onto the tempo, so flashes land *on* the kick, not after it.
 - **It knows when the drop is coming.** Build-ups bring rising strobes; the drop brings a burst of light, a scene change, new colours and the full laser fan.
-- **Club lighting (X):** six moving-head spotlights on a truss sweep through drifting haze in changing patterns (fan, cross, sweep, chase, ballyhoo). A laser fan snaps to the beat and opens up as the energy rises, and strobes hit on drops. Your visuals become the LED wall behind the DJ.
-- **It never gets repetitive.** There are 9 scenes, 5 transitions and 6 looks, and each one plays before any repeats, so no two cuts in a row look the same.
+- **Club lighting (X):** six moving-head spotlights on a truss sweep through drifting haze in changing patterns (fan, cross, sweep, chase, ballyhoo). A laser fan snaps to the beat and fires up on drops and peaks, and strobes hit on drops. Your visuals become the LED wall behind the DJ.
+- **It never gets repetitive.** There are 10 scenes, 5 transitions and 4 looks, and each one plays before any repeats, so no two cuts in a row look the same.
 
 ### The scenes
-| # | Scene | Vibe |
+| key | Scene | Vibe |
 |---|---|---|
-| 1 | Ripple | stacked pools of particles that ripple with the bass |
-| 2 | Organism | a breathing sphere of 150k particles that swells on the drop |
-| 3 | Footage | your own images/videos in black & white with RGB split, cutting on the beat |
-| 4 | Terrain | the live spectrum as rolling ridgelines flying toward you |
-| 5 | Kaleido | a neon mandala that zooms with the bass |
-| 6 | Tunnel | flying through a hexagonal neon tunnel |
-| 7 | Liquid | melting colour with light beams and sparks |
-| 8 | Geometry | warping wireframes with rainbow trails |
-| 9 | Swarm | 32k particles that snap into shapes on every beat |
+| 1 | Neon Tunnel | flying through endless rings of light that flash on the kick |
+| 2 | Sacred Geometry | glowing triangles, hexagons and flower-of-life circles in an infinite zoom |
+| 3 | Spectrum Ring | your music's live frequencies as a glowing radial EQ |
+| 4 | Warp | hyperspace light streaks that speed up with the bass |
+| 5 | Laser Grid | racing neon floor and ceiling, bending on the bass |
+| 6 | Kaleido | a neon mandala that zooms with the bass |
+| 7 | Ripple | stacked pools of neon particles rippling with the bass |
+| 8 | Organism | a breathing sphere of 150k particles that swells on the drop |
+| 9 | Geometry | warping wireframes with rainbow trails |
+| 0 | Terrain | the live spectrum as ridgelines flying toward you |
+
+Everything is neon on pure black: thin glowing lines, deep saturated colour, and smooth motion that loops forever.
 
 ## Controls
 
@@ -52,7 +55,7 @@ Other ways in (press **M** for the menu):
 | **M** / Esc | input menu |
 | **X** | club lighting on/off |
 | **S** | strobes on/off |
-| **1–9** / ← → | pick a scene |
+| **1–9, 0** / ← → | pick a scene |
 | **A** | auto-switch scenes on drops |
 | **L** | new look · **C** new colours · **K** kaleidoscope · **G** transition |
 | **↑ / ↓** | sensitivity (quiet room ↔ loud room) |

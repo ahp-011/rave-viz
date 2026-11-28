@@ -10,6 +10,7 @@ export const U = {
   uEnergy: { value: 0 }, uBeat: { value: 0 }, uHat: { value: 0 }, uDrop: { value: 0 },
   uHue: { value: 0 },
   uRes: { value: new THREE.Vector2(1, 1) },
+  uSpec: { value: null },   // live spectrum, 256×1, log-frequency, 0..1
   uPxScale: { value: 1 },
   uPalA: { value: new THREE.Vector3() }, uPalB: { value: new THREE.Vector3() },
   uPalC: { value: new THREE.Vector3() }, uPalD: { value: new THREE.Vector3() },
@@ -19,8 +20,13 @@ export const GLSL = /* glsl */ `
 uniform float uTime, uPhase, uTravel, uBass, uLowMid, uMid, uHigh, uEnergy, uBeat, uHat, uDrop, uHue, uPxScale;
 uniform vec2 uRes;
 uniform vec3 uPalA, uPalB, uPalC, uPalD;
+uniform sampler2D uSpec;
 #define TAU 6.28318530718
-vec3 pal(float t) { return uPalA + uPalB * cos(TAU * (uPalC * t + uPalD)); }
+vec3 pal(float t) {
+  vec3 c = clamp(uPalA + uPalB * cos(TAU * (uPalC * t + uPalD)), 0., 1.);
+  float l = dot(c, vec3(.3333));
+  return clamp(mix(vec3(l), c, 1.7), 0., 1.);  // push toward saturated neon, never pastel
+}
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float hash1(float n) { return fract(sin(n) * 43758.5453123); }
 float noise(vec2 p) {

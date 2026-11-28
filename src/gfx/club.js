@@ -37,11 +37,11 @@ vec3 clubLights(vec2 uv, vec3 c) {
     vec2 q = P - src;
     float along = dot(q, d);
     float perp = abs(q.x * d.y - q.y * d.x);
-    float w = .004 + along * .085;
+    float w = .0025 + along * .035;
     float cone = exp(-(perp * perp) / (w * w)) * smoothstep(0., .04, along) / (1. + along * .7);
     vec3 col = mod(fi, 2.) < .5 ? uColA : uColB;
-    add += col * cone * uBeamI[i] * hz * 1.3;
-    add += mix(col, vec3(1.), .6) * exp(-length(q) * 55.) * uBeamI[i] * 2.5;  // lens glare at the fixture
+    add += col * cone * uBeamI[i] * (.35 + .65 * hz) * 1.1;
+    add += mix(col, vec3(1.), .3) * exp(-length(q) * 90.) * uBeamI[i] * 1.6;  // lens glare at the fixture
   }
 
   if (uLaserI > .01) {
@@ -64,8 +64,8 @@ vec3 clubLights(vec2 uv, vec3 c) {
   }
 
   // haze itself catches some of the light → room feels smoky
-  add += mix(uColA, uColB, .5) * hz * .05 * uLightAmt;
-  return c * mix(1., .72, uClub) + add * uClub;
+  add += mix(uColA, uColB, .5) * hz * .015 * uLightAmt;
+  return c * mix(1., .88, uClub) + add * uClub;
 }
 
 `;
@@ -76,7 +76,7 @@ const SCHEMES = [
   [[.25, .35, 1], [.6, .2, 1]],     // blue / violet
   [[1, .6, .15], [.85, .2, 1]],     // amber / purple
   [[.1, 1, .6], [.2, .5, 1]],       // mint / blue
-  [[1, 1, 1], [.6, .75, 1]],        // white / ice
+  [[1, .1, .4], [1, .7, .1]],      // hot pink / gold
 ];
 const LASER_COLS = [[.1, 1, .25], [1, .1, .15], [.15, .9, 1], [1, .2, .9], [.35, .4, 1], [1, .85, .2]];
 
@@ -157,14 +157,15 @@ export class ClubDirector {
     }
 
     // ── lasers: on when it's going off, off in breakdowns ──
-    const laserT = dropping ? 1 : Math.max(0, Math.min(1, (this.energySlow - .4) * 3)) * (f.locked ? 1 : .5);
+    // lasers are the special moment: full on drops, a few at real peaks, otherwise off
+    const laserT = dropping ? 1 : Math.max(0, Math.min(1, (this.energySlow - .7) * 4)) * .6;
     u.uLaserI += (laserT * (.75 + .25 * f.hatPulse) - u.uLaserI) * k(.12);
     this.laserRot += (this.laserRotTarget - this.laserRot) * k(.06);
     u.uLaserRot = this.laserRot + Math.sin(tm * .7) * .15;
     const spreadT = .5 + energy * 1.2 + (dropping ? .4 : 0);
     this.laserSpread += (spreadT - this.laserSpread) * k(.3);
     u.uLaserSpread = this.laserSpread;
-    u.uLaserN = dropping ? 16 : energy > .6 ? 12 : 7;
+    u.uLaserN = dropping ? 14 : 6;
 
     // ── strobe (max ~12 Hz; toggle with S) ──
     let strobe = 0;

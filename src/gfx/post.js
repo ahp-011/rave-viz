@@ -76,7 +76,6 @@ void main() {
 
   // ── look modifiers (one per scene visit, never the same twice in a row) ──
   if (is(uLook, 1.)) uv.x = .5 - abs(uv.x - .5);                       // mirror
-  if (is(uLook, 4.)) { vec2 grid = vec2(150. * asp, 150.); uv = (floor(uv * grid) + .5) / grid; } // pixel
   float kal = max(uKaleido, is(uLook, 2.) ? 1. : 0.);
   if (kal > .001) {
     vec2 p = (uv - .5) * vec2(asp, 1.);
@@ -120,19 +119,14 @@ void main() {
     c /= 6.;
   }
   c += sampB(uv, off) * uBloom * .35 * (1. + uBass * .5);
-  c *= 1. + uFlash * .25;
-  if (is(tt, 3.)) c += g * g * .8;                      // white burst
+  c *= 1. + uFlash * .2;
   c *= 1. - dot(d, d) * .85;
-  if (is(tt, 0.) && g > .25 && h(floor(uv * vec2(14., 22.)) + floor(uTime * 20.)) < g * .12) c = vec3(1.2) - c;
-  if (is(tt, 4.) && g > .6) c = vec3(1.) - c;
   if (uClub > .001) c = clubLights(vUv, c);
 
   float L = max(c.r, max(c.g, c.b));
   c *= (1. - exp(-L * 1.4)) / max(L, 1e-4);
   c = mix(vec3(dot(c, vec3(.299, .587, .114))), c, 1.15);
-  if (is(uLook, 4.)) c = floor(c * 5. + .5) / 5.;                       // posterize with the pixel look
-  if (is(uLook, 3.)) c = mix(c, vec3(1.) - c, step(.7, uBeat));         // invert strobe on kicks
-  c = mix(c, vec3(1.), uStrobe);
+  c = min(c * (1. + uStrobe * 2.2) + uStrobe * .04, 1.);   // strobe overexposes the lights, never a white page
   c += (h(uv * uRes + fract(uTime)) - .5) * .012;
   gl_FragColor = vec4(c, 1.);
 }`;

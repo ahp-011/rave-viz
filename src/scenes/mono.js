@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { U, GLSL, bgQuad, FX_DEFAULT } from '../gfx/common.js';
 
-// Monochrome / footage scenes: black ground, fine white-lavender particles,
+// Particle / line scenes: black ground, fine neon particles,
 // RGB fringing only from the post pass. Deliberately unlike the colour scenes.
 
 class Base {
@@ -79,7 +79,7 @@ export class Ripple extends Base {
         float pulse = exp(-abs(r - (1. - uBeat) * 3.4) * 5.) * uBeat;
         vB = (.1 + .8 * band + 1.4 * pulse) * (.35 + .65 * rnd) * smoothstep(3.4, 2.6, r) * (.8 + .4 * uEnergy);
         gl_PointSize = max(1., 1.7 * uPxScale * (7. / max(1., -mv.z)));
-        vC = mix(vec3(.85, .86, 1.), vec3(.5, .46, 1.), rnd * rnd);
+        vC = mix(pal(rnd * .3 + lens * .15 + r * .05 + uHue), vec3(1.), .1);
       }`));
     this.points.frustumCulled = false;
     this.scene.add(this.points);
@@ -125,7 +125,7 @@ export class Organism extends Base {
         gl_Position = projectionMatrix * mv;
         vB = inner > .5 ? .18 : (.22 + .55 * aData.w) * (1. + uBeat * .6);
         gl_PointSize = max(1., 1.5 * uPxScale * (8. / max(1., -mv.z)));
-        vC = mix(vec3(.92, .92, 1.), vec3(.7, .72, 1.), shell / 6.);
+        vC = mix(pal(shell / 6. * .35 + dot(dir, vec3(.3, .5, .2)) * .35 + uHue), vec3(1.), .12);
       }`));
     this.points.frustumCulled = false;
     this.scene.add(this.points);
@@ -134,78 +134,6 @@ export class Organism extends Base {
     this.points.rotation.y += dt * (.08 + f.lowMid * .5);
     this.points.rotation.x += dt * (.03 + f.highMid * .2);
     this.camera.position.z = 7.5 - f.bass * 1.5;
-  }
-}
-
-// ── FOOTAGE ─ your images / videos as B&W VHS with RGB split ───────────────
-export class Footage extends Base {
-  constructor() {
-    super('footage', { feedback: .25, zoom: .002, warp: 0, bloom: .3 });
-    this.clips = [];       // { tex, aspect, video? }
-    this.idx = 0;
-    this.beats = 0;
-    this.uTex = { value: null };
-    this.uHas = { value: 0 };
-    this.uAspect = { value: 1 };
-    const q = bgQuad(/* glsl */ `
-      uniform sampler2D uTex; uniform float uHas, uAspect;
-      float luma(vec3 c) { return dot(c, vec3(.299, .587, .114)); }
-      float src(vec2 uv) {
-        if (uHas > .5) {
-          float sa = uRes.x / uRes.y;
-          vec2 s = sa > uAspect ? vec2(1., uAspect / sa) : vec2(sa / uAspect, 1.);
-          vec2 c = (uv - .5) * s + .5;
-          return luma(texture2D(uTex, clamp(c, 0., 1.)).rgb);
-        }
-        // no footage yet: drifting B&W smoke
-        vec2 p = (uv - .5) * vec2(uRes.x / uRes.y, 1.) * 2.2;
-        float f = fbm(p * 1.2 + 2. * vec2(fbm(p + uPhase * .15), fbm(p - uPhase * .12 + 4.)));
-        return smoothstep(.38, .85, f);
-      }
-      void main() {
-        vec2 uv = gl_FragCoord.xy / uRes;
-        uv = (uv - .5) * (1. - uBass * .07 - uBeat * .04) + .5;
-        float line = floor(uv.y * uRes.y / 3.);
-        uv.x += (hash(vec2(line, floor(uTime * 20.))) - .5) * .0015 * (.3 + uHigh * 2.);
-        if (hash(vec2(floor(uTime * 8.), 2.)) < uDrop * .6) uv.y = fract(uv.y + uDrop * .3);
-        float o = .001 + .018 * uBeat * uBeat + .04 * uDrop;
-        vec3 col = vec3(src(uv + vec2(o, o * .2)), src(uv), src(uv - vec2(o, o * .2)));
-        col = smoothstep(.04, .96, col);
-        col *= .9 + .1 * sin(gl_FragCoord.y * 1.4);
-        col += (hash(gl_FragCoord.xy + fract(uTime) * 100.) - .5) * .035;
-        col *= vec3(.95, .95, 1.05);
-        gl_FragColor = vec4(col, 1.);
-      }`);
-    q.material.uniforms = { ...U, uTex: this.uTex, uHas: this.uHas, uAspect: this.uAspect };
-    this.scene.add(q);
-  }
-  async addFile(file) {
-    const url = URL.createObjectURL(file);
-    if (file.type.startsWith('video/')) {
-      const v = document.createElement('video');
-      Object.assign(v, { src: url, muted: true, loop: true, playsInline: true });
-      await v.play().catch(() => {});
-      await new Promise(r => (v.readyState >= 1 ? r() : v.addEventListener('loadedmetadata', r, { once: true })));
-      this.clips.push({ tex: new THREE.VideoTexture(v), aspect: v.videoWidth / v.videoHeight || 16 / 9, video: v });
-    } else {
-      const img = new Image();
-      img.src = url;
-      await img.decode();
-      const tex = new THREE.Texture(img);
-      tex.needsUpdate = true;
-      this.clips.push({ tex, aspect: img.naturalWidth / img.naturalHeight });
-    }
-    this.show(this.clips.length - 1);
-  }
-  show(i) {
-    if (!this.clips.length) return;
-    this.idx = (i + this.clips.length) % this.clips.length;
-    const c = this.clips[this.idx];
-    this.uTex.value = c.tex; this.uAspect.value = c.aspect; this.uHas.value = 1;
-  }
-  update(f) {
-    // cut to the next clip every 8 beats; the post glitch hides the cut
-    if (f.beat && this.clips.length > 1 && ++this.beats % 8 === 0) { this.show(this.idx + 1); this.onCut?.(); }
   }
 }
 
@@ -221,7 +149,7 @@ export class Terrain extends Base {
     this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter;
     this.tex.needsUpdate = true;
     this.head = 0; this.acc = 0;
-    this.uSpec = { value: this.tex }; this.uHead = { value: 0 }; this.uFrac = { value: 0 };
+    this.uRows = { value: this.tex }; this.uHead = { value: 0 }; this.uFrac = { value: 0 };
 
     const lineIdx = [], fillIdx = [], lineAttr = [], fillAttr = [];
     for (let r = 0; r < ROWS; r++) {
@@ -237,7 +165,7 @@ export class Terrain extends Base {
     }
     const vert = /* glsl */ `
       attribute vec3 aT;
-      uniform sampler2D uSpec; uniform float uHead, uFrac, uLift;
+      uniform sampler2D uRows; uniform float uHead, uFrac, uLift;
       varying float vB;
       const float ROWS = ${ROWS}.;
       void main() {
@@ -245,7 +173,7 @@ export class Terrain extends Base {
         float row = mod(uHead - age + ROWS, ROWS);
         float u = aT.x;
         float bin = abs(u - .5) * 2.;                 // bass in the middle, treble at the edges
-        float v = texture2D(uSpec, vec2(.02 + bin * .96, (row + .5) / ROWS)).r;
+        float v = texture2D(uRows, vec2(.02 + bin * .96, (row + .5) / ROWS)).r;
         float env = smoothstep(1., .55, bin);
         float h = v * v * v * 3. * env * (.7 + uBass * .6);
         float z = 3. - (age + uFrac) * .26;
@@ -260,14 +188,14 @@ export class Terrain extends Base {
       g.setAttribute('aT', new THREE.BufferAttribute(new Float32Array(attr), 3));
       g.setIndex(idx);
       const m = new THREE.ShaderMaterial({
-        uniforms: { ...U, uSpec: this.uSpec, uHead: this.uHead, uFrac: this.uFrac, uLift: { value: opts.lift } },
+        uniforms: { ...U, uRows: this.uRows, uHead: this.uHead, uFrac: this.uFrac, uLift: { value: opts.lift } },
         vertexShader: GLSL + vert, fragmentShader: GLSL + frag, ...opts.mat,
       });
       return { g, m };
     };
     const fill = mk(fillAttr, fillIdx, `varying float vB; void main(){ gl_FragColor = vec4(vec3(.012, .012, .02), 1.); }`,
       { lift: -.01, mat: { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 } });
-    const lines = mk(lineAttr, lineIdx, `varying float vB; void main(){ gl_FragColor = vec4(mix(vec3(.6, .55, 1.), vec3(1.), vB) * vB, 1.); }`,
+    const lines = mk(lineAttr, lineIdx, `varying float vB; void main(){ gl_FragColor = vec4(mix(pal(vB * .6 + uHue), vec3(1.), vB * vB * .25) * vB * 1.2, 1.); }`,
       { lift: 0, mat: {} });
     this.fill = new THREE.Mesh(fill.g, fill.m);
     this.lines = new THREE.LineSegments(lines.g, lines.m);

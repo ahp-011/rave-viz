@@ -72,7 +72,7 @@ vec3 clubLights(vec2 uv, vec3 c) {
 
 const SCHEMES = [
   [[1, .15, .75], [.1, .8, 1]],     // magenta / cyan
-  [[1, .2, .1], [1, .95, .9]],      // red / white
+  [[1, .15, .1], [1, .55, .05]],    // red / amber
   [[.25, .35, 1], [.6, .2, 1]],     // blue / violet
   [[1, .6, .15], [.85, .2, 1]],     // amber / purple
   [[.1, 1, .6], [.2, .5, 1]],       // mint / blue
